@@ -37,3 +37,18 @@
 .admin-tabs{flex-wrap:wrap}
 .admin-tabs button{text-transform:capitalize}
 @media(max-width:760px){.modal-grid{grid-template-columns:1fr}.modal-photo{height:260px}.reviews{grid-template-columns:1fr}.track-form input{width:100%}}
+.track-form{display:grid;gap:10px;max-width:520px;margin-top:18px}
+.track-form input{padding:14px;border-radius:10px;border:1px solid #333;background:#111;color:#fff}
+.track-result{margin-top:20px;max-width:620px;background:#111;border:1px solid #2a2a2a;border-radius:14px;padding:18px;display:grid;gap:6px}
+.track-result small{color:#bbb}
+.status{display:inline-block;width:max-content;padding:4px 10px;border-radius:99px;background:#14351c;color:#7ee787;font-weight:700;font-size:12px}
+.status.hold{background:#4a1414;color:#ff7b72}
+.hold-box{background:#2a0f0f;border:1px solid #7a1f1f;color:#ffb4ab;padding:14px;border-radius:10px;font-weight:700}
+.progress{display:flex;justify-content:space-between;gap:4px;margin-top:16px}
+.progress div{flex:1;text-align:center;color:#666}
+.progress div span{display:block;width:26px;height:26px;line-height:26px;margin:0 auto 4px;border-radius:50%;background:#222}
+.progress div.done{color:#7ee787}
+.progress div.done span{background:#1f7a33;color:#fff}
+.progress small{font-size:10px}
+.share-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.share-row a{text-decoration:none}
