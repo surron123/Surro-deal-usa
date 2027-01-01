@@ -11,6 +11,7 @@ const discount=p=>p.compare_at_price&&Number(p.compare_at_price)>Number(p.price)
 const gallery=p=>Array.from(new Set([p.image_url].concat(Array.isArray(p.images)?p.images:[]).filter(Boolean)))
 const label=s=>({new:'Order received',contacted:'Contacted',confirmed:'Confirmed',preparing:'Preparing',shipped:'Shipped',in_transit:'In transit',out_for_delivery:'Out for delivery',delivered:'Delivered',on_hold:'ON HOLD',cancelled:'Cancelled'}[s]||s)
 const steps=['preparing','shipped','in_transit','out_for_delivery','delivered']
+const holdDefault='Your shipment is temporarily on hold due to an issue during transit. Please contact our support team for more information.'
 function App(){
 const[products,setProducts]=useState([]),[reviews,setReviews]=useState([]),[shipments,setShipments]=useState([]),[orders,setOrders]=useState([])
 const[settings,setSettings]=useState({store_name:'SURON DEAL USA',email:'',phone:'',whatsapp:'',announcement:'Electric bikes, parts & gear across the USA'})
@@ -59,6 +60,7 @@ const states=['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','
 const ytMatch=selected&&selected.video_url?selected.video_url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/):null
 const yt=ytMatch?ytMatch[1]:null
 const stepIdx=trackResult?steps.indexOf(trackResult.status):-1
+const mapPlace=trackResult?(trackResult.current_location||trackResult.destination||trackResult.origin||''):''
 return <div className="app">
 <div className="topline">{settings.announcement} <span>USA SHIPPING · USD PRICING</span></div>
 <header className="header"><a className="brand" href="#"><span className="brand-mark">SD</span><span>SURON <b>DEAL USA</b><small>ELECTRIC PERFORMANCE</small></span></a>
@@ -78,10 +80,11 @@ return <div className="app">
 <section id="track" className="shipping section"><div className="eyebrow"><Truck size={14}/> SURON DEAL USA TRACKING</div><h2>TRACK YOUR<br/><em>SHIPMENT.</em></h2><p>Enter your tracking code. For website orders, also enter your email.</p>
 <form className="track-form" onSubmit={trackOrder}><input required placeholder="Tracking code (SDU-TRK-123456)" value={track.code} onChange={e=>setTrack(Object.assign({},track,{code:e.target.value}))}/><input type="email" placeholder="Email (website orders only)" value={track.email} onChange={e=>setTrack(Object.assign({},track,{email:e.target.value}))}/><button className="primary"><Search size={16}/> TRACK</button></form>
 {trackResult&&<div className="track-result"><b>{trackResult.code||trackResult.order_code}</b><span className={trackResult.status==='on_hold'?'status hold':'status'}>{label(trackResult.status)}</span>
-{trackResult.status==='on_hold'&&<div className="hold-box">⛔ {trackResult.hold_reason}</div>}
-{trackResult.kind==='shipment'&&<div><small>Customer: {trackResult.customer_name}</small><small>Product: {trackResult.product}</small><small>From: {trackResult.origin} → To: {trackResult.destination}</small><small>Current location: <b>{trackResult.current_location||'—'}</b></small>{trackResult.estimated_delivery&&<small>Estimated delivery: {trackResult.estimated_delivery}</small>}
+{trackResult.status==='on_hold'&&<div className="hold-box">⛔ {trackResult.hold_reason||holdDefault}</div>}
+{trackResult.kind==='shipment'&&<div className="track-lines"><div>Customer: <b>{trackResult.customer_name}</b></div>{trackResult.product&&<div>Product: <b>{trackResult.product}</b></div>}{trackResult.origin&&<div>From: <b>{trackResult.origin}</b></div>}{trackResult.destination&&<div>To: <b>{trackResult.destination}</b></div>}<div>📍 Current location: <b>{trackResult.current_location||'—'}</b></div>{trackResult.estimated_delivery&&<div>Estimated delivery: <b>{trackResult.estimated_delivery}</b></div>}
+{mapPlace&&<iframe className="track-map" title="Shipment map" loading="lazy" src={'https://maps.google.com/maps?q='+encodeURIComponent(mapPlace)+'&z=7&output=embed'}/>}
 <div className="progress">{steps.map((s,i)=><div key={s} className={i<=stepIdx?'done':''}><span>{i<=stepIdx?'✓':'•'}</span><small>{label(s)}</small></div>)}</div></div>}
-{trackResult.kind==='order'&&<div><small>{(trackResult.items||[]).map(i=>i.name+' x'+i.quantity).join(', ')}</small><small>Total: {money(trackResult.total)}</small></div>}
+{trackResult.kind==='order'&&<div className="track-lines"><div>{(trackResult.items||[]).map(i=>i.name+' x'+i.quantity).join(', ')}</div><div>Total: <b>{money(trackResult.total)}</b></div></div>}
 </div>}</section>
 <section id="shipping" className="shipping section"><div className="eyebrow">ORDER & DELIVERY</div><h2>YOUR ORDER.<br/><em>YOUR NEXT ADVENTURE.</em></h2><p>We confirm availability, shipping and final costs with you before payment.</p></section>
 </main>
@@ -114,15 +117,15 @@ return <div className="app">
 <label>Product<input value={shipForm.product} onChange={e=>setShipForm(Object.assign({},shipForm,{product:e.target.value}))} placeholder="Sur-Ron Light Bee X"/></label>
 <div className="field-grid"><label>From<input value={shipForm.origin} onChange={e=>setShipForm(Object.assign({},shipForm,{origin:e.target.value}))} placeholder="Houston, TX"/></label>
 <label>To<input value={shipForm.destination} onChange={e=>setShipForm(Object.assign({},shipForm,{destination:e.target.value}))} placeholder="Miami, FL"/></label>
-<label>Current location<input value={shipForm.current_location} onChange={e=>setShipForm(Object.assign({},shipForm,{current_location:e.target.value}))}/></label>
+<label>Current location<input value={shipForm.current_location} onChange={e=>setShipForm(Object.assign({},shipForm,{current_location:e.target.value}))} placeholder="Houston, TX"/></label>
 <label>Estimated delivery<input type="date" value={shipForm.estimated_delivery} onChange={e=>setShipForm(Object.assign({},shipForm,{estimated_delivery:e.target.value}))}/></label></div>
 <button className="primary full-btn">CREATE TRACKING CODE</button></form>
 {shipments.map(s=><div className="order-card" key={s.id}><div><b>{s.code}</b><small>{s.customer_name} · {s.product}</small><small>{s.origin} → {s.destination}</small></div><span className={s.status==='on_hold'?'status hold':'status'}>{label(s.status)}</span>
 <label>Status<select value={s.status} onChange={e=>updateShipment(s,{status:e.target.value})}>{steps.concat(['on_hold','cancelled']).map(x=><option key={x} value={x}>{label(x)}</option>)}</select></label>
-<label>Current location<input defaultValue={s.current_location||''} id={'loc-'+s.id}/></label>
-<label>Hold reason<input defaultValue={s.hold_reason||''} id={'hold-'+s.id}/></label>
-<div className="share-row"><button className="secondary" onClick={()=>updateShipment(s,{current_location:document.getElementById('loc-'+s.id).value,hold_reason:document.getElementById('hold-'+s.id).value})}>Save</button>
-{s.status!=='on_hold'?<button className="danger" onClick={()=>updateShipment(s,{status:'on_hold',hold_reason:document.getElementById('hold-'+s.id).value})}>⛔ HOLD</button>:<button className="secondary" onClick={()=>updateShipment(s,{status:'in_transit'})}>▶ Release</button>}
+<label>Current location (moves the map)<input defaultValue={s.current_location||''} id={'loc-'+s.id} placeholder="Dallas, TX"/></label>
+<label>Hold reason (leave empty for default message)<input defaultValue={s.hold_reason||''} id={'hold-'+s.id} placeholder={holdDefault}/></label>
+<div className="share-row"><button className="secondary" onClick={()=>updateShipment(s,{current_location:document.getElementById('loc-'+s.id).value,hold_reason:document.getElementById('hold-'+s.id).value})}>Save location</button>
+{s.status!=='on_hold'?<button className="danger" onClick={()=>updateShipment(s,{status:'on_hold',hold_reason:document.getElementById('hold-'+s.id).value||holdDefault})}>⛔ HOLD</button>:<button className="secondary" onClick={()=>updateShipment(s,{status:'in_transit'})}>▶ Release</button>}
 <button className="secondary" onClick={()=>{navigator.clipboard.writeText(shipLink(s));setNotice('Link copied')}}><Copy size={13}/> Copy link</button>
 {s.customer_phone&&<a className="secondary" target="_blank" rel="noreferrer" href={'https://wa.me/'+s.customer_phone.replace(/\D/g,'')+'?text='+encodeURIComponent(shipMsg(s))}>WhatsApp</a>}
 {s.customer_email&&<a className="secondary" href={'mailto:'+s.customer_email+'?subject='+encodeURIComponent('Track your shipment '+s.code)+'&body='+encodeURIComponent(shipMsg(s))}><Mail size={13}/> Email</a>}
